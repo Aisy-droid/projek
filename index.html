@@ -1,0 +1,577 @@
+
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Library Kolej ATX - Sistem Analisis & Rekabentuk</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource/poppins@5.0.8/index.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --royal-gold: #D4AF37;
+            --light-gold: #FFF9E6;
+            --dark-gold: #AA8C2C;
+            --cream: #FAF7F2;
+        }
+        body { font-family: 'Poppins', sans-serif; background-color: var(--cream); color: #333; }
+        .royal-gradient { background: linear-gradient(135deg, #FFF8E1 0%, #FFFFFF 50%, #FFF3D1 100%); }
+        .gold-border { border: 2px solid var(--royal-gold); }
+        .gold-bg { background-color: var(--royal-gold); color: white; }
+        .gold-text { color: var(--dark-gold); }
+        .royal-shadow { box-shadow: 0 8px 24px rgba(212, 175, 55, 0.2); }
+        .royal-shadow-hover:hover { box-shadow: 0 12px 32px rgba(212, 175, 55, 0.35); transform: translateY(-2px); }
+        .nav-active { border-bottom: 3px solid var(--royal-gold); color: var(--dark-gold); font-weight: 600; }
+        
+        /* Print Styles */
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white; }
+            .card, table { border: 1px solid #ddd !important; box-shadow: none !important; }
+            header { background: white !important; color: black !important; border-bottom: 2px solid var(--royal-gold) !important; }
+        }
+        .print-only { display: none; }
+        
+        /* Smooth transitions */
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: var(--royal-gold); border-radius: 4px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- HEADER -->
+    <header class="bg-white border-b-4 border-[#D4AF37] sticky top-0 z-50 shadow-md no-print">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="router('index')">
+                <div class="w-10 h-10 rounded-full bg-[#D4AF37] flex items-center justify-center text-white font-bold text-xl">
+                    <i class="fa-solid fa-book-open"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-[#1a1a1a] tracking-wide">E-Library Kolej ATX</h1>
+                    <p class="text-xs text-[#AA8C2C] font-medium">Sistem Pengurusan Digital</p>
+                </div>
+            </div>
+            <nav class="hidden md:flex gap-6 text-sm font-medium">
+                <button onclick="router('index')" id="nav-index" class="hover:text-[#D4AF37] transition">Laman Utama</button>
+                <button onclick="router('login')" id="nav-login" class="hover:text-[#D4AF37] transition">Log Masuk</button>
+                <button onclick="router('register')" id="nav-register" class="hover:text-[#D4AF37] transition">Daftar</button>
+                <button onclick="printPage()" class="no-print ml-4 px-3 py-1 border border-[#D4AF37] text-[#D4AF37] rounded hover:bg-[#D4AF37] hover:text-white transition">
+                    <i class="fa-solid fa-print mr-1"></i> Cetak
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main id="app" class="flex-grow max-w-7xl mx-auto w-full px-4 py-8 fade-in">
+        <!-- Views will be injected here by JavaScript -->
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-[#1a1a1a] text-white py-6 mt-auto no-print">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-sm opacity-80">&copy; 2025 Kolej ATX. Hak Cipta Terpelihara.</p>
+            <p class="text-xs opacity-60 mt-1">DVM Teknologi Maklumat | DKB2223 System Analysis and Design</p>
+        </div>
+    </footer>
+
+    <!-- MODAL -->
+    <div id="modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg w-full max-w-md p-6 royal-shadow relative">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-gray-400 hover:text-red-500">
+                <i class="fa-solid fa-times text-xl"></i>
+            </button>
+            <h2 id="modal-title" class="text-xl font-bold mb-4 text-[#AA8C2C]"></h2>
+            <div id="modal-content"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // DATA STORE & CONFIGURATION (LOCALSTORAGE SIMULATION)
+        // ==========================================
+        const DB_KEY_USERS = 'atx_users';
+        const DB_KEY_BOOKINGS = 'atx_bookings';
+        
+        // Initialize default data if empty
+        function initDB() {
+            if (!localStorage.getItem(DB_KEY_USERS)) {
+                const defaultUsers = [
+                    { id: 'U001', name: 'Admin Kolej', matric: 'ADM0001', email: 'admin@atx.edu.my', phone: '012-1111111', role: 'admin' },
+                    { id: 'U002', name: 'Ahmad Ali', matric: 'D030101234', email: 'ahmad@student.atx.edu.my', phone: '013-2222222', role: 'user' }
+                ];
+                localStorage.setItem(DB_KEY_USERS, JSON.stringify(defaultUsers));
+            }
+            if (!localStorage.getItem(DB_KEY_BOOKINGS)) {
+                localStorage.setItem(DB_KEY_BOOKINGS, JSON.stringify([]));
+            }
+        }
+        initDB();
+
+        // State Management
+        let state = {
+            currentUser: JSON.parse(localStorage.getItem('atx_currentUser')) || null,
+            users: JSON.parse(localStorage.getItem(DB_KEY_USERS)) || [],
+            bookings: JSON.parse(localStorage.getItem(DB_KEY_BOOKINGS)) || [],
+            view: 'index'
+        };
+
+        // Persistence Helpers
+        const persist = (key, data) => { localStorage.setItem(key, JSON.stringify(data)); };
+        const saveState = () => {
+            persist(DB_KEY_USERS, state.users);
+            persist(DB_KEY_BOOKINGS, state.bookings);
+            if (state.currentUser) localStorage.setItem('atx_currentUser', JSON.stringify(state.currentUser));
+            else localStorage.removeItem('atx_currentUser');
+        };
+
+        // ==========================================
+        // ROUTER & VIEWS
+        // ==========================================
+        function router(viewName, params = null) {
+            state.view = viewName;
+            const app = document.getElementById('app');
+            app.innerHTML = '';
+            app.classList.remove('fade-in');
+            void app.offsetWidth; // trigger reflow
+            app.classList.add('fade-in');
+
+            // Update Nav Active State
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('text-[#D4AF37]'));
+            const activeBtn = document.getElementById(`nav-${viewName.split('-')[0]}`);
+            if(activeBtn) activeBtn.classList.add('text-[#D4AF37]');
+
+            // Redirect if not logged in and trying to access dashboard
+            if (viewName === 'dashboard' && !state.currentUser) {
+                router('login');
+                return;
+            }
+
+            switch(viewName) {
+                case 'index': renderIndex(); break;
+                case 'login': renderLogin(); break;
+                case 'register': renderRegister(); break;
+                case 'dashboard': 
+                    if (state.currentUser.role === 'admin') renderAdminDashboard();
+                    else renderUserDashboard();
+                    break;
+                default: renderIndex();
+            }
+        }
+
+        // ==========================================
+        // VIEW RENDERERS
+        // ==========================================
+        function renderIndex() {
+            document.getElementById('app').innerHTML = `
+                <div class="royal-gradient rounded-2xl p-8 md:p-12 text-center mb-10 royal-shadow">
+                    <h2 class="text-3xl md:text-5xl font-bold text-[#1a1a1a] mb-4">Selamat Datang ke <span class="text-[#D4AF37]">E-Library</span></h2>
+                    <p class="text-gray-600 max-w-2xl mx-auto mb-8">Platform pengurusan perpustakaan digital Kolej ATX. Daftar, tempah bilik perbincangan, dan urus maklumat dengan pantas dan selamat.</p>
+                    <div class="flex flex-col sm:flex-row justify-center gap-4 no-print">
+                        ${!state.currentUser ? `
+                            <button onclick="router('register')" class="gold-bg px-8 py-3 rounded-lg font-semibold hover:bg-[#B8860B] transition shadow-lg">Daftar Sekarang</button>
+                            <button onclick="router('login')" class="px-8 py-3 rounded-lg font-semibold border-2 border-[#D4AF37] text-[#D4AF37] hover:bg-[#D4AF37] hover:text-white transition">Log Masuk</button>
+                        ` : `
+                            <button onclick="router('dashboard')" class="gold-bg px-8 py-3 rounded-lg font-semibold hover:bg-[#B8860B] transition shadow-lg">Pergi ke Dashboard</button>
+                        `}
+                    </div>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-8 mb-10">
+                    <div class="bg-white p-6 rounded-xl border border-yellow-200 royal-shadow-hover">
+                        <div class="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center text-[#D4AF37] text-xl mb-4"><i class="fa-solid fa-user-plus"></i></div>
+                        <h3 class="text-xl font-bold mb-2">Pendaftaran Pengguna</h3>
+                        <p class="text-gray-600">Daftar dengan cepat menggunakan Nama, No Matrik, Email dan No Telefon.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border border-yellow-200 royal-shadow-hover">
+                        <div class="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center text-[#D4AF37] text-xl mb-4"><i class="fa-solid fa-calendar-check"></i></div>
+                        <h3 class="text-xl font-bold mb-2">Tempahan Bilik</h3>
+                        <p class="text-gray-600">Tempah bilik perbincangan mengikut tarikh dan masa yang ditetapkan.</p>
+                    </div>
+                </div>
+                
+                <div class="text-center text-gray-500 text-sm no-print">
+                    <p>Dibangunkan untuk Pentaksiran Akhir DKB2223 - System Analysis and Design</p>
+                </div>
+            `;
+        }
+
+        function renderLogin() {
+            document.getElementById('app').innerHTML = `
+                <div class="max-w-md mx-auto bg-white p-8 rounded-2xl royal-shadow border-t-4 border-[#D4AF37]">
+                    <h2 class="text-2xl font-bold text-center mb-6 text-[#1a1a1a]">Log Masuk Sistem</h2>
+                    <form onsubmit="handleLogin(event)" class="space-y-5">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Email atau No Matrik</label>
+                            <input type="text" id="login-id" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-transparent outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Kata Laluan</label>
+                            <input type="password" id="login-pass" placeholder="Default: password123" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] focus:border-transparent outline-none">
+                        </div>
+                        <button type="submit" class="w-full gold-bg py-3 rounded-lg font-semibold hover:bg-[#B8860B] transition">Log Masuk</button>
+                    </form>
+                    <p class="mt-4 text-center text-sm">Belum ada akaun? <span onclick="router('register')" class="text-[#D4AF37] cursor-pointer font-semibold hover:underline">Daftar di sini</span></p>
+                </div>
+            `;
+        }
+
+        function renderRegister() {
+            document.getElementById('app').innerHTML = `
+                <div class="max-w-lg mx-auto bg-white p-8 rounded-2xl royal-shadow border-t-4 border-[#D4AF37]">
+                    <h2 class="text-2xl font-bold text-center mb-2 text-[#1a1a1a]">Pendaftaran Pengguna Baru</h2>
+                    <p class="text-center text-gray-500 mb-6">Sila lengkapkan maklumat anda untuk mengakses sistem.</p>
+                    <form onsubmit="handleRegister(event)" class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Nama Penuh</label>
+                                <input type="text" id="reg-name" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">No Matrik</label>
+                                <input type="text" id="reg-matric" required placeholder="Contoh: D0301XXXXX" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Email Kolej</label>
+                            <input type="email" id="reg-email" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">No Telefon</label>
+                            <input type="tel" id="reg-phone" required placeholder="01X-XXXXXXX" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4AF37] outline-none">
+                        </div>
+                        <button type="submit" class="w-full gold-bg py-3 rounded-lg font-semibold hover:bg-[#B8860B] transition mt-4">Daftar Akaun</button>
+                    </form>
+                    <p class="mt-4 text-center text-sm">Sudah ada akaun? <span onclick="router('login')" class="text-[#D4AF37] cursor-pointer font-semibold hover:underline">Log Masuk</span></p>
+                </div>
+            `;
+        }
+
+        function renderAdminDashboard() {
+            const userRows = state.users.filter(u => u.role === 'user').map(u => `
+                <tr class="border-b border-gray-100 hover:bg-yellow-50 transition">
+                    <td class="py-3 px-4">${u.name}</td>
+                    <td class="py-3 px-4 font-mono text-sm">${u.matric}</td>
+                    <td class="py-3 px-4">${u.email}</td>
+                    <td class="py-3 px-4">${u.phone}</td>
+                    <td class="py-3 px-4 text-right">
+                        <button onclick="deleteUser('${u.id}')" class="text-red-500 hover:text-red-700 mr-2"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+
+            const bookingRows = state.bookings.map(b => {
+                const usr = state.users.find(u => u.id === b.userId);
+                return `
+                <tr class="border-b border-gray-100 hover:bg-yellow-50 transition">
+                    <td class="py-3 px-4">${usr ? usr.name : 'Unknown'}</td>
+                    <td class="py-3 px-4">${b.date}</td>
+                    <td class="py-3 px-4">${b.startTime} - ${b.endTime}</td>
+                    <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs font-semibold ${b.status === 'approved' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">${b.status}</span></td>
+                    <td class="py-3 px-4 text-right">
+                        ${b.status !== 'approved' ? `<button onclick="approveBooking('${b.id}')" class="text-green-600 hover:text-green-800 mr-2" title="Luluskan"><i class="fa-solid fa-check"></i></button>` : ''}
+                        <button onclick="openEditBookingModal('${b.id}')" class="text-blue-500 hover:text-blue-700 mr-2" title="Kemaskini"><i class="fa-solid fa-edit"></i></button>
+                        <button onclick="deleteBooking('${b.id}')" class="text-red-500 hover:text-red-700" title="Padam"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            document.getElementById('app').innerHTML = `
+                <div class="flex justify-between items-center mb-8 no-print">
+                    <div>
+                        <h2 class="text-2xl font-bold text-[#1a1a1a]">Dashboard Pentadbir</h2>
+                        <p class="text-gray-500 text-sm">Selamat datang, ${state.currentUser.name}</p>
+                    </div>
+                    <button onclick="logout()" class="px-4 py-2 border border-red-400 text-red-500 rounded hover:bg-red-50 transition text-sm font-medium">
+                        <i class="fa-solid fa-sign-out-alt mr-1"></i> Log Keluar
+                    </button>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-8 mb-8 print-only">
+                    <div class="bg-white p-4 border rounded"><h3 class="font-bold text-[#D4AF37]">Pentadbir</h3><p>${state.currentUser.name}</p></div>
+                    <div class="bg-white p-4 border rounded"><h3 class="font-bold text-[#D4AF37]">Tarikh Cetak</h3><p>${new Date().toLocaleDateString('ms-MY')}</p></div>
+                </div>
+
+                <div class="bg-white rounded-xl royal-shadow border border-gray-100 overflow-hidden mb-8">
+                    <div class="p-4 bg-[#FFF8E1] border-b border-[#D4AF37] flex justify-between items-center">
+                        <h3 class="font-bold text-lg text-[#1a1a1a]"><i class="fa-solid fa-users mr-2 text-[#D4AF37]"></i> Senarai Pengguna Berdaftar</h3>
+                        <span class="bg-white px-2 py-1 rounded text-xs font-mono border">Jumlah: ${state.users.filter(u => u.role === 'user').length}</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-gray-50 text-gray-600 border-b">
+                                <tr><th class="py-3 px-4">Nama</th><th class="py-3 px-4">No Matrik</th><th class="py-3 px-4">Email</th><th class="py-3 px-4">No Tel</th><th class="py-3 px-4 text-right">Tindakan</th></tr>
+                            </thead>
+                            <tbody>${userRows || '<tr><td colspan="5" class="p-4 text-center text-gray-400">Tiada pengguna berdaftar.</td></tr>'}</tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl royal-shadow border border-gray-100 overflow-hidden">
+                    <div class="p-4 bg-[#FFF8E1] border-b border-[#D4AF37] flex justify-between items-center">
+                        <h3 class="font-bold text-lg text-[#1a1a1a]"><i class="fa-solid fa-calendar-days mr-2 text-[#D4AF37]"></i> Senarai Tempahan Bilik</h3>
+                        <span class="bg-white px-2 py-1 rounded text-xs font-mono border">Jumlah: ${state.bookings.length}</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-gray-50 text-gray-600 border-b">
+                                <tr><th class="py-3 px-4">Nama Pelajar</th><th class="py-3 px-4">Tarikh</th><th class="py-3 px-4">Masa</th><th class="py-3 px-4">Status</th><th class="py-3 px-4 text-right">Tindakan</th></tr>
+                            </thead>
+                            <tbody>${bookingRows || '<tr><td colspan="5" class="p-4 text-center text-gray-400">Tiada tempahan.</td></tr>'}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderUserDashboard() {
+            const myBookings = state.bookings.filter(b => b.userId === state.currentUser.id);
+            const bookingRows = myBookings.map(b => `
+                <tr class="border-b border-gray-100 hover:bg-yellow-50 transition">
+                    <td class="py-3 px-4">${b.date}</td>
+                    <td class="py-3 px-4">${b.startTime} - ${b.endTime}</td>
+                    <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs font-semibold ${b.status === 'approved' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">${b.status === 'approved' ? 'Diluluskan' : 'Menunggu'}</span></td>
+                    <td class="py-3 px-4 text-right">
+                        <button onclick="openEditBookingModal('${b.id}')" class="text-blue-500 hover:text-blue-700 mr-2" title="Kemaskini"><i class="fa-solid fa-edit"></i></button>
+                        <button onclick="deleteBooking('${b.id}')" class="text-red-500 hover:text-red-700" title="Padam"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+
+            document.getElementById('app').innerHTML = `
+                <div class="flex justify-between items-center mb-8 no-print">
+                    <div>
+                        <h2 class="text-2xl font-bold text-[#1a1a1a]">Dashboard Pengguna</h2>
+                        <p class="text-gray-500 text-sm">Selamat datang, ${state.currentUser.name} (${state.currentUser.matric})</p>
+                    </div>
+                    <button onclick="logout()" class="px-4 py-2 border border-red-400 text-red-500 rounded hover:bg-red-50 transition text-sm font-medium">
+                        <i class="fa-solid fa-sign-out-alt mr-1"></i> Log Keluar
+                    </button>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-xl border-l-4 border-[#D4AF37] royal-shadow">
+                        <h3 class="text-gray-500 text-sm font-medium">Profil Anda</h3>
+                        <p class="text-lg font-bold mt-1 truncate">${state.currentUser.name}</p>
+                        <p class="text-sm text-gray-400">${state.currentUser.email}</p>
+                    </div>
+                    <div onclick="openBookingModal()" class="cursor-pointer bg-[#FFF8E1] p-6 rounded-xl border border-[#D4AF37] royal-shadow-hover flex items-center justify-between group">
+                        <div>
+                            <h3 class="text-[#AA8C2C] font-bold">Buat Tempahan Baru</h3>
+                            <p class="text-sm text-gray-600 mt-1">Klik untuk tempah slot baru</p>
+                        </div>
+                        <div class="w-10 h-10 rounded-full bg-[#D4AF37] text-white flex items-center justify-center group-hover:scale-110 transition"><i class="fa-solid fa-plus"></i></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 royal-shadow">
+                        <h3 class="text-gray-500 text-sm font-medium">Jumlah Tempahan</h3>
+                        <p class="text-3xl font-bold mt-2 text-[#D4AF37]">${myBookings.length}</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl royal-shadow border border-gray-100 overflow-hidden">
+                    <div class="p-4 bg-[#FFF8E1] border-b border-[#D4AF37]">
+                        <h3 class="font-bold text-lg text-[#1a1a1a]"><i class="fa-solid fa-list-check mr-2 text-[#D4AF37]"></i> Tempahan Saya</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-gray-50 text-gray-600 border-b">
+                                <tr><th class="py-3 px-4">Tarikh</th><th class="py-3 px-4">Masa</th><th class="py-3 px-4">Status</th><th class="py-3 px-4 text-right">Tindakan</th></tr>
+                            </thead>
+                            <tbody>${bookingRows || '<tr><td colspan="4" class="p-4 text-center text-gray-400">Anda belum membuat sebarang tempahan.</td></tr>'}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // LOGIC HANDLERS
+        // ==========================================
+        function handleLogin(e) {
+            e.preventDefault();
+            const id = document.getElementById('login-id').value.trim();
+            const pass = document.getElementById('login-pass').value;
+
+            // Simple auth simulation
+            const user = state.users.find(u => (u.email === id || u.matric === id));
+            
+            if (user && pass === 'password123') {
+                state.currentUser = user;
+                saveState();
+                router('dashboard');
+            } else {
+                alert('Log masuk gagal. Sila pastikan ID/Email atau Kata Laluan adalah betul.\n(Default: password123)');
+            }
+        }
+
+        function logout() {
+            state.currentUser = null;
+            saveState();
+            router('index');
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value;
+            const matric = document.getElementById('reg-matric').value;
+            const email = document.getElementById('reg-email').value;
+            const phone = document.getElementById('reg-phone').value;
+
+            if (state.users.find(u => u.matric === matric)) {
+                alert('No Matrik telah didaftarkan!');
+                return;
+            }
+
+            const newUser = {
+                id: 'U' + Date.now(),
+                name, matric, email, phone, role: 'user'
+            };
+            state.users.push(newUser);
+            saveState();
+            alert('Pendaftaran berjaya! Sila log masuk.');
+            router('login');
+        }
+
+        function openBookingModal() {
+            document.getElementById('modal-title').innerText = 'Tempahan Bilik Baru';
+            document.getElementById('modal-content').innerHTML = `
+                <form onsubmit="submitBooking(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Tarikh Tempahan</label>
+                        <input type="date" id="book-date" required class="w-full px-4 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#D4AF37]">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Masa Mula</label>
+                            <input type="time" id="book-start" required class="w-full px-4 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#D4AF37]">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Masa Tamat</label>
+                            <input type="time" id="book-end" required class="w-full px-4 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#D4AF37]">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full gold-bg py-3 rounded-lg font-semibold hover:bg-[#B8860B] transition mt-2">Sahkan Tempahan</button>
+                </form>
+            `;
+            document.getElementById('modal').classList.remove('hidden');
+            document.getElementById('modal').classList.add('flex');
+        }
+
+        function submitBooking(e) {
+            e.preventDefault();
+            const date = document.getElementById('book-date').value;
+            const start = document.getElementById('book-start').value;
+            const end = document.getElementById('book-end').value;
+
+            if (start >= end) { alert('Masa tamat mesti selepas masa mula.'); return; }
+
+            const newBooking = {
+                id: 'B' + Date.now(),
+                userId: state.currentUser.id,
+                date, startTime: start, endTime: end,
+                status: 'pending'
+            };
+            state.bookings.push(newBooking);
+            saveState();
+            closeModal();
+            router('dashboard');
+        }
+
+        // ================= NEW: Edit Booking Logic =================
+        function openEditBookingModal(id) {
+            const booking = state.bookings.find(b => b.id === id);
+            if (!booking) return;
+            
+            document.getElementById('modal-title').innerText = 'Kemaskini Tempahan Bilik';
+            document.getElementById('modal-content').innerHTML = `
+                <form onsubmit="updateBooking(event, '${id}')" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Tarikh Tempahan</label>
+                        <input type="date" id="edit-book-date" value="${booking.date}" required class="w-full px-4 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#D4AF37]">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Masa Mula</label>
+                            <input type="time" id="edit-book-start" value="${booking.startTime}" required class="w-full px-4 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#D4AF37]">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Masa Tamat</label>
+                            <input type="time" id="edit-book-end" value="${booking.endTime}" required class="w-full px-4 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-[#D4AF37]">
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-3 mt-4">
+                         <button type="button" onclick="closeModal()" class="px-4 py-2 border border-gray-300 rounded text-gray-600 hover:bg-gray-100">Batal</button>
+                         <button type="submit" class="px-6 py-2 gold-bg rounded font-semibold hover:bg-[#B8860B] transition">Simpan</button>
+                    </div>
+                </form>
+            `;
+            document.getElementById('modal').classList.remove('hidden');
+            document.getElementById('modal').classList.add('flex');
+        }
+
+        function updateBooking(e, id) {
+            e.preventDefault();
+            const date = document.getElementById('edit-book-date').value;
+            const start = document.getElementById('edit-book-start').value;
+            const end = document.getElementById('edit-book-end').value;
+
+            if (start >= end) { alert('Masa tamat mesti selepas masa mula.'); return; }
+
+            const idx = state.bookings.findIndex(b => b.id === id);
+            if (idx !== -1) {
+                state.bookings[idx].date = date;
+                state.bookings[idx].startTime = start;
+                state.bookings[idx].endTime = end;
+                saveState();
+                closeModal();
+                router('dashboard');
+            }
+        }
+        // ===========================================================
+
+        function approveBooking(id) {
+            const b = state.bookings.find(x => x.id === id);
+            if(b) b.status = 'approved';
+            saveState();
+            router('dashboard');
+        }
+
+        function deleteBooking(id) {
+            if(confirm('Adakah anda pasti ingin memadam tempahan ini?')) {
+                state.bookings = state.bookings.filter(b => b.id !== id);
+                saveState();
+                router('dashboard');
+            }
+        }
+
+        function deleteUser(id) {
+            if(confirm('Adakah anda pasti ingin memadam pengguna ini?')) {
+                state.users = state.users.filter(u => u.id !== id);
+                state.bookings = state.bookings.filter(b => b.userId !== id);
+                saveState();
+                router('dashboard');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+            document.getElementById('modal').classList.remove('flex');
+        }
+
+        function printPage() {
+            window.print();
+        }
+
+        // Initialize
+        router('index');
+    </script>
+</body>
+</html>
+```
